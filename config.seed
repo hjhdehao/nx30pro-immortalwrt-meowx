@@ -1,0 +1,41 @@
+# ============================================================
+# H3C Magic NX30 Pro / ImmortalWrt 25.12 / MeowX
+# 目标: mediatek/filogic，profile: h3c_magic-nx30-pro
+# 说明: 最小 seed 配置，workflow 执行 make defconfig 自动补全依赖
+# 重要: 与现有 25.12 固件同代，可直接在 LuCI 上传 sysupgrade 升级
+# ============================================================
+
+# --- 目标平台与设备 ---
+CONFIG_TARGET_mediatek=y
+CONFIG_TARGET_mediatek_filogic=y
+CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_h3c_magic-nx30-pro=y
+
+# --- 基础系统 ---
+CONFIG_TARGET_ROOTFS_SQUASHFS=y
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+
+# --- MeowX（依赖 firewall4 / kmod-tun / kmod-nft-tproxy 等会自动选中）---
+CONFIG_PACKAGE_meowx-core=y
+CONFIG_PACKAGE_meowx=y
+CONFIG_PACKAGE_luci-app-meowx=y
+CONFIG_PACKAGE_luci-i18n-meowx-zh-cn=y
+
+# --- MeowX 关键内核依赖，显式列出防止被裁剪 ---
+CONFIG_PACKAGE_firewall4=y
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_kmod-nft-socket=y
+CONFIG_PACKAGE_kmod-inet-diag=y
+CONFIG_PACKAGE_kmod-nft-nat=y
+CONFIG_PACKAGE_yq=y
+CONFIG_PACKAGE_jsonfilter=y
+CONFIG_PACKAGE_curl=y
+CONFIG_PACKAGE_ca-bundle=y
+CONFIG_PACKAGE_ip-full=y
+
+# ============================================================
+# 可选插件：按需添加 CONFIG_PACKAGE_xxx=y
+# 注意 25.12 部分包名与 24.10 不同，加之前先在
+# make menuconfig 里确认包存在，否则 defconfig 会忽略掉。
+# ============================================================
