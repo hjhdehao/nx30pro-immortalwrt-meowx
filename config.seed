@@ -8,6 +8,7 @@
 # --- 目标平台与设备 ---
 CONFIG_TARGET_mediatek=y
 CONFIG_TARGET_mediatek_filogic=y
+CONFIG_TARGET_MULTI_PROFILE=y
 CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_h3c_magic-nx30-pro=y
 
 # --- 基础系统 ---
