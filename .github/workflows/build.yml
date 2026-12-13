@@ -116,8 +116,26 @@ jobs:
         run: |
           cd openwrt
           echo "===== Check MeowX installed into rootfs (ROM, not overlay) ====="
-          rootfs_dir=$(find build_dir/target-aarch64_cortex-a53_*/ -maxdepth 1 -type d -name 'rootfs' | head -n1)
-          echo "rootfs dir: $rootfs_dir"
+          # 25.12 (rules.mk) 已不再使用 build_dir/target-*/rootfs：
+          #   TARGET_DIR      = build_dir/target-<triple>/root-<board>
+          #   TARGET_DIR_ORIG = build_dir/target-<triple>/root.orig-<board>
+          #   设备专属 rootfs = build_dir/target-<triple>/linux-<board>/target-dir-<pkgid>
+          # 所以这里按优先级依次探测，兼容新旧两种布局。
+          rootfs_dir=""
+          for cand in \
+            "$(ls -d build_dir/target-*/linux-*/target-dir-* 2>/dev/null | head -n1)" \
+            "$(ls -d build_dir/target-*/root-* 2>/dev/null | grep -v 'root\.orig-' | head -n1)" \
+            "$(ls -d build_dir/target-*/root.orig-* 2>/dev/null | head -n1)" \
+            "$(ls -d build_dir/target-*/rootfs 2>/dev/null | head -n1)"; do
+            [ -n "$cand" ] && [ -d "$cand" ] && { rootfs_dir="$cand"; break; } || true
+          done
+          echo "rootfs dir: ${rootfs_dir:-<not found>}"
+          if [ -z "$rootfs_dir" ]; then
+            echo "ERROR: 无法定位 rootfs 暂存目录。build_dir 下现有内容："
+            ls -d build_dir/*/ 2>/dev/null || true
+            ls -d build_dir/target-*/*/ 2>/dev/null | head -40 || true
+            exit 1
+          fi
           found=0
           # meowx-core 是唯一内核（mihomo fork）的单个二进制；hy2 / xray 系协议全部编译在其中，无独立内核包。
           # 实际安装路径来自 meowx-core/Makefile 与 meowx/Makefile 的 install 段。
@@ -132,7 +150,9 @@ jobs:
           done
           if [ "$found" -eq 0 ]; then
             echo "ERROR: no known MeowX path found in rootfs. Dumping any meowx files:"
-            find "$rootfs_dir" -iname '*meowx*' -o -iname '*mihomo*' | head -30 || true
+            find "$rootfs_dir" \( -iname '*meowx*' -o -iname '*mihomo*' \) 2>/dev/null | head -30 || true
+            echo "----- rootfs 顶层 -----"
+            ls -la "$rootfs_dir" 2>/dev/null | head -30 || true
             exit 1
           fi
           echo "===== Core binary size (should be ~40MB uncompressed; protocols incl. hy2/xray are built in) ====="
