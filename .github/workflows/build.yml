@@ -23,14 +23,14 @@ jobs:
   build:
     name: Compile firmware
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 355
 
     steps:
       - name: Checkout config
         uses: actions/checkout@v4
 
       - name: Free disk space
-        uses: jlumbroso/free-disk-space@main
+        uses: jlumbroso/free-disk-space@v1.11.0
         with:
           tool-cache: false
           android: true
@@ -74,13 +74,20 @@ jobs:
         run: |
           cd openwrt
           cp ../config.seed .config
-          make defconfig
+          make defconfig || true
           echo "===== Verify target / device ====="
           grep -E '^CONFIG_TARGET_(mediatek|mediatek_filogic)=y' .config
           if ! grep -q '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_h3c_magic-nx30-pro=y' .config; then
             echo "ERROR: NX30 Pro device profile was not selected."
-            echo "Available h3c device symbols:"
-            grep 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_h3c' .config || true
+            echo "----- 诊断信息 -----"
+            echo "--- tmp/.targetinfo 中 mediatek 设备 profile 数量:"
+            grep -c 'Target-Profile: DEVICE_' tmp/.targetinfo 2>/dev/null || echo "tmp/.targetinfo 缺失"
+            echo "--- tmp/.targetinfo 中 h3c 相关行:"
+            grep -i 'h3c' tmp/.targetinfo 2>/dev/null || echo "(无 h3c 记录)"
+            echo "--- target 扫描日志（若 dump 失败会静默写到这里）:"
+            cat logs/target/linux/mediatek/dump.txt 2>/dev/null || echo "(无 dump 日志，说明 dump 未失败或日志目录不存在)"
+            echo "--- tmp/.config-target.in 中设备符号数量:"
+            grep -c 'menuconfig TARGET_DEVICE_' tmp/.config-target.in 2>/dev/null || echo "tmp/.config-target.in 缺失"
             exit 1
           fi
           echo "===== Verify MeowX packages ====="
@@ -166,10 +173,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload log on failure
+      - name: Upload diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
-          path: openwrt/build.log
+          name: build-diagnostics
+          path: |
+            openwrt/build.log
+            openwrt/logs/
+            openwrt/tmp/.targetinfo
           if-no-files-found: ignore
+          retention-days: 14
