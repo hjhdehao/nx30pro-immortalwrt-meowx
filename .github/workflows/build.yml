@@ -77,6 +77,8 @@ jobs:
           make defconfig || true
           echo "===== Verify target / device ====="
           grep -E '^CONFIG_TARGET_(mediatek|mediatek_filogic)=y' .config
+          echo "===== 选中的设备（MULTI_PROFILE 必须为 y，设备行才会被写入 .config）====="
+          grep -E '^CONFIG_TARGET_(MULTI_PROFILE|DEVICE_.*h3c_magic-nx30-pro)' .config || echo "(未找到设备行)"
           if ! grep -q '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_h3c_magic-nx30-pro=y' .config; then
             echo "ERROR: NX30 Pro device profile was not selected."
             echo "----- 诊断信息 -----"
